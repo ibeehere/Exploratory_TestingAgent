@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Test Agent</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a1d27;
+      border-bottom: 1px solid #2d3148;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header .logo {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+
+    header h1 { font-size: 18px; font-weight: 600; color: #f1f5f9; }
+    header span { font-size: 13px; color: #64748b; margin-left: 4px; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 40px 24px; }
+
+    /* Input card */
+    .input-card {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 14px;
+      padding: 32px;
+      margin-bottom: 32px;
+    }
+
+    .input-card h2 { font-size: 15px; color: #94a3b8; margin-bottom: 16px; font-weight: 500; }
+
+    .url-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .url-row input {
+      flex: 1;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 15px;
+      color: #f1f5f9;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .url-row input:focus { border-color: #6366f1; }
+    .url-row input::placeholder { color: #475569; }
+
+    .btn-run {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      white-space: nowrap;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .btn-run:hover { opacity: 0.9; }
+    .btn-run:active { transform: scale(0.97); }
+    .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Spinner */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Status bar */
+    .status-bar {
+      background: #1e2235;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 14px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-bar.show { display: flex; }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #6366f1;
+      animation: pulse 1s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* Report */
+    #report { display: none; }
+
+    .section-card {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .section-header {
+      padding: 14px 20px;
+      background: #1e2235;
+      border-bottom: 1px solid #2d3148;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .section-header h3 {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .section-body { padding: 20px; }
+
+    /* Summary pills */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .pill {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .pill .val {
+      font-size: 26px;
+      font-weight: 700;
+      color: #f1f5f9;
+      display: block;
+    }
+
+    .pill .lbl {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 4px;
+      display: block;
+    }
+
+    .pill.good .val { color: #34d399; }
+    .pill.warn .val { color: #fbbf24; }
+    .pill.bad  .val { color: #f87171; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; color: #64748b; font-weight: 500; padding: 8px 12px; border-bottom: 1px solid #2d3148; }
+    td { padding: 9px 12px; border-bottom: 1px solid #1e2235; color: #cbd5e1; vertical-align: top; word-break: break-all; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1e2235; }
+
+    /* Tags */
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .tag-ok  { background: #065f46; color: #34d399; }
+    .tag-err { background: #7f1d1d; color: #f87171; }
+    .tag-warn { background: #78350f; color: #fbbf24; }
+
+    /* Issues */
+    .issue-list { list-style: none; }
+    .issue-list li {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+    .issue-list li.critical { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.2); }
+    .issue-list li.warning  { background: rgba(251,191,36,0.08);  border: 1px solid rgba(251,191,36,0.2); }
+    .issue-list li.info     { background: rgba(99,102,241,0.08);  border: 1px solid rgba(99,102,241,0.2); }
+    .issue-list li.none     { background: rgba(52,211,153,0.08);  border: 1px solid rgba(52,211,153,0.2); color: #34d399; }
+
+    /* Download button */
+    .report-actions {
+      display: flex; gap: 10px; margin-bottom: 24px;
+    }
+
+    .btn-secondary {
+      background: #1e2235;
+      border: 1px solid #2d3148;
+      color: #94a3b8;
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    .btn-secondary:hover { background: #252a3d; color: #e2e8f0; }
+
+    /* Error state */
+    .error-box {
+      background: rgba(248,113,113,0.08);
+      border: 1px solid rgba(248,113,113,0.3);
+      border-radius: 10px;
+      padding: 20px;
+      color: #f87171;
+      font-size: 14px;
+    }
+
+    /* Past reports */
+    .past-reports { margin-top: 8px; }
+    .report-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: #94a3b8;
+      transition: background 0.15s;
+    }
+    .report-item:hover { background: #1e2235; color: #e2e8f0; }
+    .report-item span { font-family: monospace; }
+
+    code {
+      background: #0f1117;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #a5b4fc;
+    }
+
+    .no-data { color: #475569; font-size: 13px; font-style: italic; }
+
+    .chevron { transition: transform 0.2s; color: #475569; }
+    .collapsed .chevron { transform: rotate(-90deg); }
+    .collapsed .section-body { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🔍</div>
+  <h1>Website Test Agent <span>— Exploratory Testing</span></h1>
+</header>
+
+<div class="container">
+
+  <!-- Input -->
+  <div class="input-card">
+    <h2>Enter a website URL to run an exploratory test</h2>
+    <div class="url-row">
+      <input id="urlInput" type="url" placeholder="https://example.com" value="https://orangehrm.com/en" />
+      <button class="btn-run" id="runBtn" onclick="runTest()">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnText">Run Test</span>
+      </button>
+    </div>
+    <div class="status-bar" id="statusBar">
+      <div class="status-dot"></div>
+      <span id="statusText">Launching browser and navigating to page...</span>
+    </div>
+  </div>
+
+  <!-- Report output -->
+  <div id="report"></div>
+
+  <!-- Past reports -->
+  <div class="section-card">
+    <div class="section-header" onclick="toggleSection(this)">
+      <h3>📁 Past Reports</h3>
+      <span class="chevron">▾</span>
+    </div>
+    <div class="section-body">
+      <div class="past-reports" id="pastReports">
+        <p class="no-data">No reports yet.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  loadPastReports();
+
+  async function runTest() {
+    const url = document.getElementById('urlInput').value.trim();
+    if (!url) { alert('Please enter a URL'); return; }
+
+    // UI: loading state
+    document.getElementById('runBtn').disabled = true;
+    document.getElementById('spinner').style.display = 'block';
+    document.getElementById('btnText').textContent = 'Testing...';
+    const statusBar = document.getElementById('statusBar');
+    statusBar.classList.add('show');
+    setStatus('Launching browser and navigating to page...');
+    document.getElementById('report').innerHTML = '';
+    document.getElementById('report').style.display = 'none';
+
+    // Animate status messages
+    const messages = [
+      'Navigating to URL...',
+      'Waiting for page to load...',
+      'Scanning headings and navigation...',
+      'Checking links and forms...',
+      'Inspecting images and accessibility...',
+      'Capturing screenshot...',
+      'Generating report...'
+    ];
+    let msgIdx = 0;
+    const msgInterval = setInterval(() => {
+      if (msgIdx < messages.length) setStatus(messages[msgIdx++]);
+    }, 2500);
+
+    try {
+      const res = await fetch('/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+
+      clearInterval(msgInterval);
+
+      if (!res.ok) {
+        const err = await res.json();
+        showError(err.error || 'Test failed');
+        return;
+      }
+
+      const data = await res.json();
+      renderReport(data);
+      loadPastReports();
+
+    } catch (e) {
+      clearInterval(msgInterval);
+      showError('Could not connect to the test server. Is server.js running?');
+    } finally {
+      document.getElementById('runBtn').disabled = false;
+      document.getElementById('spinner').style.display = 'none';
+      document.getElementById('btnText').textContent = 'Run Test';
+      statusBar.classList.remove('show');
+    }
+  }
+
+  function setStatus(msg) {
+    document.getElementById('statusText').textContent = msg;
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('report');
+    el.style.display = 'block';
+    el.innerHTML = `<div class="error-box">❌ ${msg}</div>`;
+  }
+
+  function renderReport(d) {
+    const el = document.getElementById('report');
+    el.style.display = 'block';
+
+    const issues = buildIssues(d);
+    const issueCount = issues.filter(i => i.level !== 'none').length;
+
+    el.innerHTML = `
+      <!-- Actions -->
+      <div class="report-actions">
+        <button class="btn-secondary" onclick="downloadReport('${d.reportFile}')">⬇ Download PDF Report</button>
+      </div>
+
+      <!-- Summary pills -->
+      <div class="summary-grid">
+        ${pill(d.pageInfo.httpStatus, 'HTTP Status', d.pageInfo.httpStatus === 200 ? 'good' : 'bad')}
+        ${pill(d.performance.loadTimeMs + 'ms', 'Load Time', d.performance.loadTimeMs > 4000 ? 'warn' : 'good')}
+        ${pill(d.links.total, 'Total Links', 'good')}
+        ${pill(d.links.broken.length, 'Broken Links', d.links.broken.length > 0 ? 'bad' : 'good')}
+        ${pill(d.images.total, 'Images', 'good')}
+        ${pill(d.images.withoutAlt.length, 'Missing Alt', d.images.withoutAlt.length > 0 ? 'warn' : 'good')}
+        ${pill(d.consoleErrors.length, 'JS Errors', d.consoleErrors.length > 0 ? 'bad' : 'good')}
+        ${pill(issueCount, 'Issues Found', issueCount === 0 ? 'good' : issueCount > 3 ? 'bad' : 'warn')}
+      </div>
+
+      <!-- Page Info -->
+      ${section('📄 Page Info', `
+        <table>
+          <tr><th>Field</th><th>Value</th></tr>
+          <tr><td>Title</td><td>${esc(d.pageInfo.title) || '<span class="no-data">—</span>'}</td></tr>
+          <tr><td>Final URL</td><td><code>${esc(d.pageInfo.finalUrl)}</code></td></tr>
+          <tr><td>Meta Description</td><td>${d.pageInfo.metaDescription ? esc(d.pageInfo.metaDescription) : '<span class="tag tag-err">MISSING</span>'}</td></tr>
+          <tr><td>Viewport</td><td>${d.pageInfo.hasViewport ? `<code>${esc(d.pageInfo.hasViewport)}</code>` : '<span class="tag tag-err">MISSING</span>'}</td></tr>
+        </table>
+      `)}
+
+      <!-- Headings -->
+      ${section('🔤 Heading Structure', `
+        <table>
+          <tr><th>Tag</th><th>Content</th></tr>
+          ${renderHeadings(d.headings)}
+        </table>
+      `)}
+
+      <!-- Navigation -->
+      ${section(`🧭 Navigation Links <span style="color:#475569;font-weight:400;font-size:12px">(${d.navigation.length} found)</span>`, `
+        <table>
+          <tr><th>Text</th><th>URL</th></tr>
+          ${d.navigation.slice(0, 30).map(l =>
+            `<tr><td>${esc(l.text) || '<span class="no-data">—</span>'}</td><td><code>${esc(l.href)}</code></td></tr>`
+          ).join('')}
+          ${d.navigation.length > 30 ? `<tr><td colspan="2" class="no-data">… and ${d.navigation.length - 30} more</td></tr>` : ''}
+        </table>
+      `)}
+
+      <!-- Forms -->
+      ${section(`📝 Forms <span style="color:#475569;font-weight:400;font-size:12px">(${d.forms.length} found)</span>`, d.forms.length === 0
+        ? '<p class="no-data">No forms found on this page.</p>'
+        : d.forms.map((f, i) => `
+          <p style="color:#94a3b8;font-size:13px;margin-bottom:10px">
+            <strong>Form ${i+1}</strong> &nbsp;
+            <code>${f.method}</code> → <code>${esc(f.action) || '—'}</code>
+          </p>
+          <table style="margin-bottom:16px">
+            <tr><th>Type</th><th>Name</th><th>Placeholder</th><th>Required</th></tr>
+            ${f.fields.map(field => `
+              <tr>
+                <td><code>${esc(field.type)}</code></td>
+                <td>${esc(field.name) || '<span class="no-data">—</span>'}</td>
+                <td>${esc(field.placeholder) || '<span class="no-data">—</span>'}</td>
+                <td>${field.required ? '<span class="tag tag-err">Yes</span>' : '<span class="tag tag-ok">No</span>'}</td>
+              </tr>
+            `).join('')}
+          </table>
+        `).join('')
+      )}
+
+      <!-- Links -->
+      ${section(`🔗 Links`, `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
+          <div style="text-align:center;padding:12px;background:#0f1117;border-radius:8px">
+            <div style="font-size:22px;font-weight:700;color:#f1f5f9">${d.links.total}</div>
+            <div style="font-size:12px;color:#64748b">Total</div>
+          </div>
+          <div style="text-align:center;padding:12px;background:#0f1117;border-radius:8px">
+            <div style="font-size:22px;font-weight:700;color:#a5b4fc">${d.links.internal.length}</div>
+            <div style="font-size:12px;color:#64748b">Internal (sampled)</div>
+          </div>
+          <div style="text-align:center;padding:12px;background:#0f1117;border-radius:8px">
+            <div style="font-size:22px;font-weight:700;color:#${d.links.broken.length > 0 ? 'f87171' : '34d399'}">${d.links.broken.length}</div>
+            <div style="font-size:12px;color:#64748b">Broken</div>
+          </div>
+        </div>
+        ${d.links.broken.length > 0 ? `
+          <p style="color:#f87171;font-size:13px;margin-bottom:8px">Broken links:</p>
+          <table>
+            <tr><th>Text</th><th>URL</th><th>Error</th></tr>
+            ${d.links.broken.map(l => `
+              <tr>
+                <td>${esc(l.text) || '—'}</td>
+                <td><code>${esc(l.href)}</code></td>
+                <td><span class="tag tag-err">${l.status || l.error}</span></td>
+              </tr>
+            `).join('')}
+          </table>
+        ` : '<p class="no-data" style="color:#34d399">✓ No broken links found.</p>'}
+      `)}
+
+      <!-- Images -->
+      ${section(`🖼 Images`, `
+        <p style="color:#94a3b8;font-size:13px;margin-bottom:12px">Total images: <strong>${d.images.total}</strong> &nbsp;|&nbsp; Missing alt text: <strong style="color:${d.images.withoutAlt.length > 0 ? '#fbbf24' : '#34d399'}">${d.images.withoutAlt.length}</strong></p>
+        ${d.images.withoutAlt.length > 0 ? `
+          <table>
+            <tr><th>Image src (missing alt)</th></tr>
+            ${d.images.withoutAlt.map(s => `<tr><td><code>${esc(s)}</code></td></tr>`).join('')}
+          </table>
+        ` : '<p class="no-data" style="color:#34d399">✓ All images have alt text.</p>'}
+      `)}
+
+      <!-- Console Errors -->
+      ${section('⚠ Console Errors', d.consoleErrors.length === 0
+        ? '<p class="no-data" style="color:#34d399">✓ No console errors detected.</p>'
+        : `<ul style="list-style:none">${d.consoleErrors.map(e => `<li style="padding:8px;background:#0f1117;border-radius:6px;font-size:12px;font-family:monospace;color:#f87171;margin-bottom:6px">${esc(e)}</li>`).join('')}</ul>`
+      )}
+
+      <!-- Issues -->
+      ${section('🚨 Issues Summary', `
+        <ul class="issue-list">
+          ${issues.map(i => `<li class="${i.level}">${i.icon} ${i.text}</li>`).join('')}
+        </ul>
+      `)}
+
+      ${d.reportFile ? `<p style="font-size:12px;color:#475569;margin-top:16px">📁 Report saved: <code>Skills/test-website/reports/${d.reportFile}</code></p>` : ''}
+    `;
+  }
+
+  function pill(val, label, cls) {
+    return `<div class="pill ${cls}"><span class="val">${val}</span><span class="lbl">${label}</span></div>`;
+  }
+
+  function section(title, body) {
+    return `
+      <div class="section-card">
+        <div class="section-header" onclick="toggleSection(this)">
+          <h3>${title}</h3>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="section-body">${body}</div>
+      </div>`;
+  }
+
+  function renderHeadings(h) {
+    let rows = '';
+    for (const [tag, items] of Object.entries(h)) {
+      if (!items || items.length === 0) {
+        rows += `<tr><td><code>${tag}</code></td><td class="no-data">None found</td></tr>`;
+      } else {
+        rows += items.slice(0, 4).map((t, i) =>
+          `<tr><td>${i === 0 ? `<code>${tag}</code>` : ''}</td><td>${esc(t)}</td></tr>`
+        ).join('');
+        if (items.length > 4) rows += `<tr><td></td><td class="no-data">… +${items.length - 4} more</td></tr>`;
+      }
+    }
+    return rows;
+  }
+
+  function buildIssues(d) {
+    const issues = [];
+    if (!d.pageInfo.metaDescription)
+      issues.push({ level: 'critical', icon: '🔴', text: 'Meta description is missing — bad for SEO' });
+    if (!d.pageInfo.hasViewport)
+      issues.push({ level: 'critical', icon: '🔴', text: 'Viewport meta tag missing — site may not be mobile responsive' });
+    if (d.consoleErrors.length)
+      issues.push({ level: 'critical', icon: '🔴', text: `${d.consoleErrors.length} JavaScript console error(s) detected` });
+    if (d.links.broken.length)
+      issues.push({ level: 'critical', icon: '🔴', text: `${d.links.broken.length} broken link(s) found` });
+    if (d.images.withoutAlt.length)
+      issues.push({ level: 'warning', icon: '🟡', text: `${d.images.withoutAlt.length} image(s) missing alt text — accessibility issue` });
+    if (d.performance.loadTimeMs > 4000)
+      issues.push({ level: 'info', icon: '🔵', text: `Load time is ${d.performance.loadTimeMs}ms — consider performance optimization` });
+    const emptyNavLinks = d.navigation.filter(l => !l.text || l.text.trim() === '').length;
+    if (emptyNavLinks > 3)
+      issues.push({ level: 'info', icon: '🔵', text: `${emptyNavLinks} nav links have no visible text — may affect screen readers` });
+    if (issues.length === 0)
+      issues.push({ level: 'none', icon: '✅', text: 'No issues found — the page looks great!' });
+    return issues;
+  }
+
+  function toggleSection(header) {
+    header.parentElement.classList.toggle('collapsed');
+  }
+
+  async function downloadReport(file) {
+    if (!file) return;
+    const res = await fetch(`/reports/${file}`);
+    const buffer = await res.arrayBuffer();
+    const blob = new Blob([buffer], { type: 'application/pdf' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = file;
+    a.click();
+  }
+
+  async function loadPastReports() {
+    try {
+      const res = await fetch('/reports');
+      const files = await res.json();
+      const el = document.getElementById('pastReports');
+      if (files.length === 0) {
+        el.innerHTML = '<p class="no-data">No reports yet.</p>';
+        return;
+      }
+      el.innerHTML = files.map(f => `
+        <div class="report-item" onclick="downloadReport('${f}')">
+          <span>${f}</span>
+          <span style="color:#475569">⬇</span>
+        </div>
+      `).join('');
+    } catch (e) {}
+  }
+
+  function esc(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // Allow Enter key
+  document.getElementById('urlInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') runTest();
+  });
+</script>
+</body>
+</html>
